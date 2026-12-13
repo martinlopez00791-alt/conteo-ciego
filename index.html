@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conteo ciego">
+<meta name="theme-color" content="#b3121f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Conteo ciego · Burriolis Pizza</title>
+<style>
+  :root {
+    --rojo: #b3121f; --rojo-osc: #8c0d17; --fondo: #f4f1ec; --tarjeta: #fff;
+    --texto: #1d1b19; --suave: #6b655e; --borde: #e2ddd5; --ok: #1f7a3a; --aviso: #b26b00;
+    --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, select { font: inherit; color: inherit; }
+
+  header.barra { position: sticky; top: 0; z-index: 10; background: var(--rojo); color: #fff;
+    padding: calc(var(--top) + 10px) 14px 10px; display: flex; align-items: center; gap: 10px; }
+  header.barra h1 { font-size: 17px; margin: 0; flex: 1; line-height: 1.2; }
+  header.barra h1 small { display: block; font-weight: 400; opacity: .85; font-size: 13px; }
+  header.barra button { background: rgba(255,255,255,.16); border: 0; color: #fff; border-radius: 10px;
+    padding: 8px 12px; font-size: 15px; font-weight: 600; }
+  header.barra button.claro { background: #fff; color: var(--rojo); }
+
+  main { padding: 14px 14px calc(var(--bottom) + 90px); max-width: 720px; margin: 0 auto; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 18px 2px 8px; }
+  .vacio { text-align: center; color: var(--suave); padding: 28px 10px; }
+  .boton { display: block; width: 100%; border: 0; border-radius: 12px; padding: 15px; font-weight: 700;
+    font-size: 17px; background: var(--rojo); color: #fff; }
+  .boton:active { background: var(--rojo-osc); }
+  .boton.sec { background: #fff; color: var(--rojo); border: 1.5px solid var(--rojo); }
+  .boton.peligro { background: #fff; color: #a01010; border: 1.5px solid #e3b7b7; font-weight: 600; font-size: 15px; padding: 12px; }
+  .boton + .boton { margin-top: 10px; }
+  .fijo-abajo { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(var(--bottom) + 10px);
+    background: linear-gradient(to top, var(--fondo) 75%, rgba(244,241,236,0)); z-index: 5; }
+  .fijo-abajo > * { max-width: 692px; margin-left: auto; margin-right: auto; }
+
+  label.campo { display: block; margin-bottom: 12px; font-size: 14px; color: var(--suave); font-weight: 600; }
+  label.campo input, label.campo select { display: block; width: 100%; margin-top: 5px; padding: 12px;
+    border: 1px solid var(--borde); border-radius: 10px; background: #fff; font-size: 17px; color: var(--texto); font-weight: 400;
+    -webkit-appearance: none; appearance: none; }
+
+  .conteo-item { display: flex; align-items: center; gap: 12px; }
+  .conteo-item .info { flex: 1; min-width: 0; }
+  .conteo-item b { display: block; }
+  .conteo-item span { color: var(--suave); font-size: 14px; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 9px; }
+  .chip.curso { background: #fff1d6; color: var(--aviso); }
+  .chip.listo { background: #dcf1e2; color: var(--ok); }
+
+  .progreso { background: #fff; padding: 10px 14px 0; position: sticky; z-index: 9; border-bottom: 1px solid var(--borde); }
+  .progreso .linea { display: flex; justify-content: space-between; font-size: 14px; color: var(--suave); margin-bottom: 6px; }
+  .progreso .linea b { color: var(--texto); }
+  .barra-prog { height: 6px; background: #eee6dc; border-radius: 9px; overflow: hidden; }
+  .barra-prog i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .2s; }
+  .filtros { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtros button { flex: none; border: 1px solid var(--borde); background: #fff; border-radius: 99px;
+    padding: 7px 13px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .filtros button.activo { background: var(--texto); border-color: var(--texto); color: #fff; }
+  .filtros button em { font-style: normal; opacity: .6; margin-left: 3px; }
+
+  .prod { background: #fff; border: 1px solid var(--borde); border-left: 5px solid var(--borde);
+    border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .prod.hecho { border-left-color: var(--ok); }
+  .prod.error { border-left-color: #c0392b; }
+  .prod .cab { display: flex; gap: 8px; align-items: baseline; }
+  .prod .num { color: var(--suave); font-size: 13px; min-width: 22px; }
+  .prod .nom { font-weight: 700; font-size: 17px; flex: 1; }
+  .prod .uni { font-size: 13px; font-weight: 700; color: var(--suave); background: #f1ece4; border-radius: 6px; padding: 2px 7px; }
+  .prod .como { font-size: 13px; color: var(--suave); margin: 4px 0 10px 30px; }
+  .prod .entradas { display: flex; gap: 8px; align-items: flex-end; margin-left: 30px; }
+  .prod .entrada { flex: 1; min-width: 0; }
+  .prod .entrada small { display: block; font-size: 12px; color: var(--suave); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prod input.num-in { width: 100%; font-size: 20px; padding: 10px; border: 1.5px solid var(--borde); border-radius: 10px;
+    text-align: right; background: #fffdfa; font-variant-numeric: tabular-nums; }
+  .prod input.num-in:focus { outline: none; border-color: var(--rojo); background: #fff; }
+  .prod input.num-in.mal { border-color: #c0392b; background: #fdf0ef; }
+  .prod .cero { flex: none; border: 1px solid var(--borde); background: #fff; border-radius: 10px; padding: 11px 10px; font-size: 13px; font-weight: 600; color: var(--suave); }
+  .prod .total { margin: 8px 0 0 30px; font-size: 14px; color: var(--suave); }
+  .prod .total b { color: var(--texto); font-size: 16px; }
+  .prod .obs-btn { border: 0; background: none; color: var(--rojo); font-size: 13px; font-weight: 600; padding: 6px 0 0 30px; }
+  .prod input.obs { margin: 8px 0 0 30px; width: calc(100% - 30px); padding: 9px; border: 1px solid var(--borde); border-radius: 8px; font-size: 15px; }
+
+  table.rev { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.rev td { padding: 8px 4px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  table.rev td.v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  table.rev tr.falta td { color: #a01010; }
+  table.rev tr.area td { font-weight: 700; color: var(--suave); font-size: 13px; text-transform: uppercase; padding-top: 16px; border-bottom: 0; }
+  .alerta { border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 15px; }
+  .alerta.roja { background: #fdecea; color: #8a1a12; }
+  .alerta.verde { background: #e3f4e8; color: #1c5f30; }
+  .alerta.gris { background: #fff; border: 1px solid var(--borde); color: var(--suave); }
+  .datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 15px; }
+  .datos dt { color: var(--suave); }
+  .datos dd { margin: 0; font-weight: 600; }
+  .aviso-flot { position: fixed; left: 50%; bottom: calc(var(--bottom) + 90px); transform: translateX(-50%);
+    background: #222; color: #fff; padding: 10px 16px; border-radius: 99px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .aviso-flot.ver { opacity: .94; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="aviso" class="aviso-flot"></div>
+<script src="productos.js"></script>
+<script src="xlsx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
