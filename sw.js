@@ -1,7 +1,7 @@
 // Funciona sin internet: sirve desde la caché y actualiza en segundo plano
 // (la siguiente vez que abras la app ya tendrá la versión nueva).
 const CACHE = 'conteo-ciego-v1';
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'xlsx.js', 'productos.js', 'manifest.webmanifest',
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'xlsx.js', 'productos.js', 'config.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

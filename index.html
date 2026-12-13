@@ -113,6 +113,18 @@
   .alerta { border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 15px; }
   .alerta.roja { background: #fdecea; color: #8a1a12; }
   .alerta.verde { background: #e3f4e8; color: #1c5f30; }
+  .alerta.amarilla { background: #fff4dc; color: #7a4a00; }
+  button.conteo-item.remoto { width: 100%; text-align: left; }
+  .resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .resumen button { text-align: left; background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 10px; }
+  .resumen button.activo { border-color: var(--rojo); background: #fff5f5; }
+  .resumen b { display: block; font-size: 15px; }
+  .resumen span { font-size: 13px; color: var(--suave); }
+  h2 .quitar { float: right; border: 0; background: none; color: var(--rojo); font-weight: 600; font-size: 13px; text-transform: none; letter-spacing: 0; }
+  .link-suc { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+  .link-suc:last-child { border-bottom: 0; }
+  .link-suc b { flex: 1; }
+  .link-suc button { border: 1px solid var(--borde); background: #fff; border-radius: 8px; padding: 7px 10px; font-size: 14px; font-weight: 600; color: var(--rojo); }
   .alerta.gris { background: #fff; border: 1px solid var(--borde); color: var(--suave); }
   .datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 15px; }
   .datos dt { color: var(--suave); }
@@ -125,6 +137,7 @@
 <body>
 <div id="app"></div>
 <div id="aviso" class="aviso-flot"></div>
+<script src="config.js"></script>
 <script src="productos.js"></script>
 <script src="xlsx.js"></script>
 <script src="app.js"></script>
