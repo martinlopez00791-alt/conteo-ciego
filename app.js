@@ -103,11 +103,12 @@
     const enCurso = lista.filter((c) => c.estado !== 'terminado');
     const listos = lista.filter((c) => c.estado === 'terminado');
     const fila = (c) => `
-      <button class="tarjeta conteo-item" style="width:100%;text-align:left" data-abrir="${c.id}">
-        <div class="info"><b>${esc(c.sucursal)}</b>
-          <span>${fechaLarga(c.fecha)} · ${capturados(c)}/${PRODUCTOS.length} productos</span></div>
-        <span class="chip ${c.estado === 'terminado' ? 'listo' : 'curso'}">${c.estado === 'terminado' ? 'Terminado' : 'En curso'}</span>
-      </button>`;
+      <div class="tarjeta conteo-item">
+        <button class="info abrir" data-abrir="${c.id}"><b>${esc(c.sucursal)}</b>
+          <span>${fechaLarga(c.fecha)} · ${capturados(c)}/${PRODUCTOS.length} productos</span>
+          <span class="chip ${c.estado === 'terminado' ? 'listo' : 'curso'}">${c.estado === 'terminado' ? 'Terminado' : 'En curso'}</span></button>
+        <button class="eliminar" data-eliminar="${c.id}" aria-label="Eliminar conteo">${c.estado === 'terminado' ? '🔒 ' : ''}Eliminar</button>
+      </div>`;
     $app.innerHTML = `
       <header class="barra"><h1>Conteo ciego<small>Burriolis Pizza</small></h1></header>
       <main>
@@ -125,6 +126,91 @@
         ir(c.estado === 'terminado' ? 'revision' : 'captura', { id: c.id, filtro: 'Todos' });
       };
     });
+    $app.querySelectorAll('[data-eliminar]').forEach((b) => {
+      b.onclick = () => eliminar(db.conteos[b.dataset.eliminar]);
+    });
+  }
+
+  // ------------------------------------------------------------ administrador
+  // Reabrir o eliminar un conteo TERMINADO pide el código de administrador de 4 dígitos.
+  // Solo se guarda su huella SHA-256 (ADMIN_PIN_HASH, en productos.js).
+  async function huella(pin) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('burriolis-conteo:' + pin));
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function pedirPin(titulo) {
+    return new Promise((resolver) => {
+      if (typeof ADMIN_PIN_HASH === 'undefined' || !ADMIN_PIN_HASH) {
+        aviso('Falta configurar el código de administrador');
+        return resolver(false);
+      }
+      const bloqueo = Number(localStorage.getItem('conteo_pin_bloqueo') || 0);
+      if (Date.now() < bloqueo) {
+        aviso(`Demasiados intentos. Espera ${Math.ceil((bloqueo - Date.now()) / 1000)} s`);
+        return resolver(false);
+      }
+      const capa = document.createElement('div');
+      capa.className = 'modal';
+      capa.innerHTML = `
+        <div class="caja" role="dialog" aria-modal="true">
+          <b>${esc(titulo)}</b>
+          <p>Escribe el código de administrador</p>
+          <input class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Código de administrador">
+          <div class="pin-error"></div>
+          <div class="botones"><button class="boton sec" data-no>Cancelar</button><button class="boton" data-si>Aceptar</button></div>
+        </div>`;
+      document.body.appendChild(capa);
+      const inp = capa.querySelector('.pin');
+      const err = capa.querySelector('.pin-error');
+      const cerrar = (ok) => { capa.remove(); resolver(ok); };
+      const revisar = async () => {
+        if (!/^\d{4}$/.test(inp.value)) { err.textContent = 'Son 4 dígitos'; return; }
+        if (await huella(inp.value) === ADMIN_PIN_HASH) {
+          localStorage.removeItem('conteo_pin_fallos');
+          return cerrar(true);
+        }
+        const fallos = Number(localStorage.getItem('conteo_pin_fallos') || 0) + 1;
+        localStorage.setItem('conteo_pin_fallos', fallos);
+        inp.value = '';
+        if (fallos >= 5) {
+          localStorage.setItem('conteo_pin_bloqueo', Date.now() + 5 * 60 * 1000);
+          localStorage.removeItem('conteo_pin_fallos');
+          aviso('Código incorrecto 5 veces. Bloqueado 5 minutos');
+          return cerrar(false);
+        }
+        err.textContent = `Código incorrecto (${5 - fallos} intentos más)`;
+      };
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(0, 4);
+        err.textContent = '';
+        if (inp.value.length === 4) revisar();
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') revisar(); });
+      capa.querySelector('[data-si]').onclick = revisar;
+      capa.querySelector('[data-no]').onclick = () => cerrar(false);
+      setTimeout(() => inp.focus(), 50);
+    });
+  }
+
+  async function eliminar(c) {
+    if (!c) return;
+    const terminado = c.estado === 'terminado';
+    if (terminado && !(await pedirPin(`Eliminar conteo de ${c.sucursal} del ${c.fecha}`))) return;
+    if (!confirm(`¿Eliminar el conteo de ${c.sucursal} del ${c.fecha}?${terminado ? '\n\nSi ya enviaste el Excel, esa copia no se borra.' : ''}\n\nEsto no se puede deshacer.`)) return;
+    delete db.conteos[c.id];
+    guardar();
+    aviso('Conteo eliminado');
+    ir('inicio');
+  }
+
+  async function reabrir(c) {
+    if (!(await pedirPin(`Reabrir conteo de ${c.sucursal} del ${c.fecha}`))) return;
+    c.estado = 'en_curso';
+    c.reabierto = new Date().toISOString();
+    guardar();
+    aviso('Conteo reabierto: corrige y vuelve a terminar');
+    ir('captura', { id: c.id, filtro: 'Todos' });
   }
 
   function nuevo() {
@@ -314,8 +400,12 @@
           <dt>Supervisó</dt><dd>${esc(c.superviso || '—')}</dd>
         </dl></div>
         <div class="tarjeta"><table class="rev">${tabla}</table></div>
-        ${terminado ? `<button class="boton sec" id="reabrir">Corregir (reabrir conteo)</button>` : ''}
-        <button class="boton peligro" id="borrar" style="margin-top:10px">Borrar este conteo del teléfono</button>
+        ${terminado ? `<h2>Administrador</h2>
+          <div class="tarjeta">
+            <p style="margin:0 0 12px;color:var(--suave);font-size:14px">Para reabrir o eliminar un conteo terminado se pide el código de administrador.</p>
+            <button class="boton sec" id="reabrir">🔒 Reabrir para recontar o corregir</button>
+            <button class="boton peligro" id="borrar">🔒 Eliminar conteo</button>
+          </div>` : `<button class="boton peligro" id="borrar" style="margin-top:10px">Eliminar este conteo</button>`}
       </main>
       <div class="fijo-abajo">
         <button class="boton" id="exportar">${terminado ? 'Enviar Excel otra vez' : 'Terminar y enviar Excel'}</button>
@@ -326,11 +416,8 @@
       $app.querySelectorAll('[data-ir]').forEach((tr) => { tr.onclick = () => ir('captura', { filtro: tr.dataset.ir }); });
     }
     const re = $app.querySelector('#reabrir');
-    if (re) re.onclick = () => { c.estado = 'en_curso'; guardar(); ir('captura', { filtro: 'Todos' }); };
-    $app.querySelector('#borrar').onclick = () => {
-      if (!confirm(`¿Borrar el conteo de ${c.sucursal} del ${c.fecha}? Esto no se puede deshacer.`)) return;
-      delete db.conteos[c.id]; guardar(); ir('inicio');
-    };
+    if (re) re.onclick = () => reabrir(c);
+    $app.querySelector('#borrar').onclick = () => eliminar(c);
     $app.querySelector('#exportar').onclick = async () => {
       if (errores.length) return aviso('Corrige los productos con error primero');
       if (!terminado) {

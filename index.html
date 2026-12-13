@@ -55,6 +55,18 @@
   .conteo-item .info { flex: 1; min-width: 0; }
   .conteo-item b { display: block; }
   .conteo-item span { color: var(--suave); font-size: 14px; }
+  .conteo-item .abrir { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 0; }
+  .conteo-item .abrir > span { display: block; }
+  .conteo-item .abrir > span.chip { display: inline-block; margin-top: 6px; }
+  .conteo-item .eliminar { flex: none; border: 1px solid #e3b7b7; background: #fff; color: #a01010; border-radius: 10px; padding: 9px 11px; font-size: 14px; font-weight: 600; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal .caja { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 340px; text-align: center; }
+  .modal .caja p { margin: 6px 0 14px; color: var(--suave); font-size: 15px; }
+  .modal .pin { width: 170px; font-size: 30px; letter-spacing: 14px; text-align: center; padding: 10px; border: 1.5px solid var(--borde); border-radius: 12px; }
+  .modal .pin:focus { outline: none; border-color: var(--rojo); }
+  .modal .pin-error { min-height: 22px; color: #c0392b; font-size: 14px; margin: 8px 0; }
+  .modal .botones { display: flex; gap: 10px; }
+  .modal .botones .boton { margin: 0; padding: 12px; font-size: 16px; }
   .chip { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 3px 9px; }
   .chip.curso { background: #fff1d6; color: var(--aviso); }
   .chip.listo { background: #dcf1e2; color: var(--ok); }

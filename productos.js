@@ -1,6 +1,7 @@
 // Generado por scripts/generar_app_conteo.py desde datos/catalogo.xlsx (formato_conteo).
 // No editar a mano.
 const CATALOGO_VERSION = '59beb53a';
+const ADMIN_PIN_HASH = 'ad00915076576e5f5326b139722713f0e79aa9ec43b0d0220851a26a4e69c709';
 const CATALOGO = {
  "sucursales": [
   "Valle Alto",
