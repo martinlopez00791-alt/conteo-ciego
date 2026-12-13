@@ -3,7 +3,9 @@
 // formato que lee `python scripts/inventario.py -s SUC importar-conteo ARCHIVO.xlsx`.
 // Si hay servidor (SERVIDOR_URL en config.js, Apps Script + Google Sheets), el conteo
 // terminado se envía solo a la oficina:
-//   - link de sucursal (?suc=humaya&k=CLAVE): la sucursal queda fija, envía con su clave y
+// Link de sucursal (?suc=humaya): la sucursal queda fija en ese teléfono (?general la quita).
+// Sin servidor (lo normal): al terminar se comparte el Excel por WhatsApp/correo a la oficina.
+//   - link de sucursal con clave (?suc=humaya&k=CLAVE): envía con su clave y
 //     ve "Enviados a la oficina" (solo los suyos, con descarga de Excel);
 //   - link general: el administrador envía y entra al panel con su código de 4 dígitos.
 (() => {
@@ -73,10 +75,10 @@
   function leerModo() {
     const q = new URLSearchParams(location.search);
     if (q.has('general')) localStorage.removeItem('conteo_modo');   // volver al modo de administrador
-    if (q.get('suc') && q.get('k')) {
+    if (q.get('suc')) {
       const nombre = CATALOGO.sucursales.find((x) => slug(x) === q.get('suc'));
       if (nombre) {
-        const m = { suc: q.get('suc'), k: q.get('k'), nombre };
+        const m = { suc: q.get('suc'), k: q.get('k') || '', nombre };
         localStorage.setItem('conteo_modo', JSON.stringify(m));
         return m;
       }
@@ -368,6 +370,7 @@
           <label class="campo">Contó (nombre)<input id="conto" autocomplete="name" value="${esc(u.conto || '')}" placeholder="Quién cuenta"></label>
           <label class="campo" style="margin-bottom:0">Supervisó (nombre)<input id="sup" value="${esc(u.superviso || '')}" placeholder="Quién supervisa"></label>
         </div>
+        ${MODO && !SERVIDOR ? '<div class="alerta gris">Al terminar, la app arma el Excel del conteo para que lo mandes a la oficina por WhatsApp o correo.</div>' : ''}
         <div class="alerta gris">La hora de inicio se anota al empezar y la de fin al terminar.
           No se muestra lo que marca el sistema: cuenta solo lo que hay físicamente.</div>
       </main>
